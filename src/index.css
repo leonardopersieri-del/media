@@ -1,0 +1,48 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource/plus-jakarta-sans/600.css';
+@import '@fontsource/plus-jakarta-sans/700.css';
+@import '@fontsource/plus-jakarta-sans/800.css';
+@import 'leaflet/dist/leaflet.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
+  body { @apply bg-slate-50 text-notte-900 font-sans antialiased; }
+  h1, h2, h3, h4 { @apply font-display tracking-tight; }
+  :focus-visible { @apply outline-none ring-2 ring-elettrico-400 ring-offset-2 ring-offset-white rounded-md; }
+  html.text-lg-mode { font-size: 18px; }
+  html.contrast-mode body { @apply bg-white text-black; }
+  html.contrast-mode .text-slate-500, html.contrast-mode .text-slate-600, html.contrast-mode .text-slate-400 { @apply text-slate-900; }
+  html.contrast-mode .border-slate-200 { @apply border-slate-500; }
+  html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+}
+
+@layer components {
+  .container-tc { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+  .card { @apply min-w-0 rounded-2xl bg-white shadow-card ring-1 ring-slate-200/70; }
+  .card-hover { @apply transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:ring-elettrico-200; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply btn bg-notte-900 text-white hover:bg-notte-800 shadow-sm; }
+  .btn-accent { @apply btn bg-elettrico-500 text-white hover:bg-elettrico-600 shadow-glow; }
+  .btn-ghost { @apply btn text-notte-800 hover:bg-notte-50; }
+  .btn-outline { @apply btn border border-slate-300 bg-white text-notte-900 hover:border-notte-300 hover:bg-notte-50; }
+  .btn-danger { @apply btn bg-rose-600 text-white hover:bg-rose-700; }
+  .input { @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-notte-900 placeholder:text-slate-400 focus:border-elettrico-400 focus:outline-none focus:ring-2 focus:ring-elettrico-200; }
+  .label { @apply mb-1.5 block text-sm font-semibold text-notte-800; }
+  .chip { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-medium transition; }
+  .chip-off { @apply chip border-slate-200 bg-white text-slate-700 hover:border-notte-300; }
+  .chip-on { @apply chip border-notte-900 bg-notte-900 text-white; }
+  .eyebrow { @apply text-xs font-bold uppercase tracking-[0.14em] text-elettrico-600; }
+  .prose-tc p { @apply mb-4 leading-relaxed text-slate-700; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; }
+  .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+}
+
+.leaflet-container { font-family: inherit; z-index: 0; }
+.leaflet-popup-content-wrapper { border-radius: 14px; }
+.tc-marker { display: grid; place-items: center; border-radius: 9999px; color: white; font-weight: 700; font-size: 11px; border: 2px solid white; box-shadow: 0 4px 10px rgba(10,20,48,.35); }
