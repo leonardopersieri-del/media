@@ -75,7 +75,9 @@ export const localProvider: AssistantProvider = {
             links: [{ label: 'Apri il calendario eventi', to: '/eventi' }],
           };
         evs.forEach((e) => {
-          links.push({ label: `${e.title} — ${fmtWeekday(e.start)}, ${fmtTime(e.start)}`, to: `/eventi/${e.id}` });
+          const ongoing = new Date(e.start) < range.start && e.end;
+          const label = ongoing ? `${e.title} — in corso fino a ${fmtWeekday(e.end!)}` : `${e.title} — ${fmtWeekday(e.start)}, ${fmtTime(e.start)}`;
+          links.push({ label, to: `/eventi/${e.id}` });
           markDemo(e.demo);
         });
         links.push({ label: 'Tutti gli eventi', to: wk ? '/eventi?quando=weekend' : '/eventi' });
