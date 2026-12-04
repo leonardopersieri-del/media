@@ -1,0 +1,48 @@
+# Aggiornamento mensile dei dati aperti (Wikidata, OpenStreetMap, IndicePA, farmacie del Ministero della Salute).
+# Rigenera public/data/imported/*.json e, se qualcosa è cambiato, apre un commit sul ramo "aggiornamento-dati"
+# così la redazione può controllare le differenze prima di unirle.
+name: Aggiorna dati aperti
+
+on:
+  schedule:
+    - cron: '17 3 2 * *' # il 2 di ogni mese alle 03:17 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Ogni fonte è indipendente: se una non risponde, le altre vengono comunque aggiornate.
+      - name: Wikidata (luoghi e foto)
+        run: node scripts/import-open-data.mjs wikidata
+        continue-on-error: true
+      - name: OpenStreetMap (attività)
+        run: node scripts/import-open-data.mjs osm
+        continue-on-error: true
+      - name: IndicePA (contatti dei Comuni)
+        run: node scripts/import-open-data.mjs indicepa
+        continue-on-error: true
+      - name: Ministero della Salute (farmacie)
+        run: node scripts/import-open-data.mjs farmacie
+        continue-on-error: true
+      - name: Commit sul ramo di revisione
+        run: |
+          if git diff --quiet -- public/data/imported; then
+            echo "Nessuna novità."
+            exit 0
+          fi
+          git config user.name "tuscia-connect-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout -B aggiornamento-dati
+          git add public/data/imported
+          git commit -m "Aggiornamento mensile dei dati aperti ($(date -u +%Y-%m-%d))"
+          git push -f origin aggiornamento-dati
+          echo "Dati aggiornati sul ramo 'aggiornamento-dati': apri una pull request per rivederli." >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,1 @@
+{ "name": "Tuscia Connect", "short_name": "Tuscia", "start_url": "/", "display": "standalone", "background_color": "#121f4a", "theme_color": "#121f4a", "lang": "it", "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }] }
