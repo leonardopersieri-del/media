@@ -40,8 +40,11 @@ In modalità prototipo l'autenticazione è **locale al browser** (hash SHA-256 c
 | Servizi pubblici sulla mappa (farmacie, ospedali, scuole, stazioni…) | **Reale**, caricati a richiesta da OpenStreetMap (Overpass API) |
 | Meteo e previsioni | **Reale** (Open-Meteo, CC BY 4.0). Se il servizio non risponde l'app mostra "servizio non disponibile", mai dati inventati |
 | Allerte meteo/protezione civile | **Non attive**: richiedono una fonte ufficiale (`VITE_ALERTS_ENDPOINT`). L'app rimanda ai canali ufficiali |
-| Luoghi e itinerari turistici | Luoghi reali con descrizioni prudenti; **nessun orario o prezzo inventato**. Posizione = centro del Comune, salvo coordinate verificate |
-| Notizie, eventi, attività, avvisi, segnalazioni | **DEMO**, salvo le ricorrenze tradizionali note (es. Santa Rosa, 3 settembre) indicate come tali |
+| Luoghi e itinerari turistici | Schede redazionali prudenti + **luoghi importati da Wikidata** (735 in tutti i 60 Comuni, coordinate e foto con licenza libera e autore). **Nessun orario o prezzo inventato** |
+| Contatti ufficiali dei Comuni | **Reale** (IndicePA: indirizzo, PEC, email istituzionale, sito, sindaco; CC BY 4.0) |
+| Farmacie | **Reale** (Ministero della Salute, 113 farmacie attive; IODL 2.0) |
+| Attività commerciali da OpenStreetMap | **Reale ma non verificato** dai titolari: etichettato "da OpenStreetMap · non verificata" |
+| Notizie, eventi, avvisi, segnalazioni | **DEMO**, salvo le ricorrenze tradizionali note (es. Santa Rosa, 3 settembre) indicate come tali |
 | Assistente Tuscia AI | Motore di **ricerca locale** sui contenuti della piattaforma (nessun modello AI collegato). Pronto per un modello reale via server |
 | Notifiche | In-app. Push/email non configurati |
 | Inoltro segnalazioni agli enti | **Non automatico.** Lo stato "Inoltrata" si imposta solo dopo un inoltro reale, indicando il canale (es. PEC) |
@@ -65,8 +68,46 @@ src/
   services/     store, auth, permessi, meteo, geo, assistente, notifiche
   state/        contesto applicativo (utente, Comune, preferiti, preferenze)
 supabase/       schema SQL e Edge Function
-scripts/        generazione dati territoriali, smoke test
+scripts/        generazione dati territoriali, importatori di dati aperti, smoke test
 ```
+
+## Importare contenuti senza inserirli a mano
+
+### 1. Dati aperti (automatico, mensile)
+
+```bash
+NODE_USE_ENV_PROXY=1 node scripts/import-open-data.mjs            # tutte le fonti
+node scripts/import-open-data.mjs wikidata osm                     # solo alcune
+```
+
+| Fonte | File generato | Contenuto | Licenza |
+|---|---|---|---|
+| Wikidata + Wikimedia Commons | `places.wikidata.json` | luoghi di interesse con coordinate, link Wikipedia e foto (solo licenze libere, con autore) | CC0 / licenze delle singole foto |
+| OpenStreetMap (Overpass) | `businesses.osm.json` | ristoranti, bar, alloggi, negozi, artigiani… con orari dichiarati | ODbL – © OpenStreetMap contributors |
+| IndicePA | `comuni.indicepa.json` | contatti ufficiali dei 60 Comuni | CC BY 4.0 |
+| Ministero della Salute | `farmacie.json` | farmacie attive con indirizzo e, se coerenti, coordinate | IODL 2.0 |
+
+I file finiscono in `public/data/imported/` e l'app li unisce all'archivio all'avvio (`src/services/importedData.ts`) con queste regole:
+un elemento **modificato dalla redazione non viene più sovrascritto**, uno **eliminato non viene reinserito**, e le schede redazionali con lo stesso nome nello stesso Comune hanno la precedenza (ricevono solo coordinate e foto mancanti). Ogni punto viene assegnato al Comune tramite i confini ISTAT: i punti fuori provincia sono scartati. Ogni scheda mostra la fonte e la licenza; l'elenco completo è in `/fonti`.
+
+La GitHub Action `.github/workflows/aggiorna-dati-aperti.yml` ripete l'importazione il 2 di ogni mese e, se ci sono novità, le pubblica sul ramo `aggiornamento-dati` per la revisione.
+Con Supabase attivo i dati importati vanno caricati nel database lato server (stesso formato), non dal browser.
+
+### 2. Eventi da organizzatori e Pro Loco
+
+- **Modulo pubblico** `/eventi/proponi`: chiunque può proporre un evento; resta "in moderazione" finché lo staff non lo approva in *Admin → Importa contenuti → Proposte ricevute*. Il contatto del referente è visibile solo allo staff (con Supabase: tabella `submission_private`, migrazione `0002_proposte.sql`).
+- **Calendari ICS** (*Admin → Importa contenuti → Calendari ICS*): incolla l'indirizzo pubblico iCal (es. Google Calendar), carica il file .ics o incollane il testo. Comune e categoria vengono proposti in automatico e si correggono nell'anteprima; gli eventi diventano bozze e, reimportando lo stesso calendario, non si duplicano.
+
+### 3. Feed RSS e pagine web con l'AI (lato server)
+
+- **Feed RSS/Atom** dei siti istituzionali: titolo, estratto e link all'originale come bozze.
+- **Pagina web con AI**: l'indirizzo di una pagina "Eventi" o "Notizie" (o il testo di un comunicato/locandina) viene letto dalla funzione server `supabase/functions/import-helper`, che chiede a Claude di estrarre gli elementi in un formato strutturato con **avvertenze** (anno dedotto, orario mancante…) e la frase di origine. Nulla viene pubblicato senza revisione.
+
+```bash
+supabase secrets set ANTHROPIC_API_KEY=...  ALLOWED_ORIGIN=https://tuo-dominio.it
+supabase functions deploy import-helper
+```
+poi `VITE_IMPORT_ENDPOINT=https://<progetto>.supabase.co/functions/v1/import-helper`. La funzione accetta solo utenti staff (token Supabase), scarica solo indirizzi pubblici (protezione SSRF, massimo 2 MB) e usa `claude-opus-5-5` con fallback lato server. Senza configurazione il pannello lo dice chiaramente; feed e calendari dei siti che consentono CORS funzionano comunque direttamente dal browser.
 
 ## Privacy e sicurezza
 
@@ -77,7 +118,7 @@ scripts/        generazione dati territoriali, smoke test
 
 ## Attivare le integrazioni
 
-1. **Supabase** (database, login reale, foto): creare il progetto, eseguire `supabase/migrations/0001_schema.sql`, impostare `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (vedi `.env.example`). Assegnare i ruoli staff in `profiles.role`.
+1. **Supabase** (database, login reale, foto): creare il progetto, eseguire `supabase/migrations/0001_schema.sql` e `0002_proposte.sql`, impostare `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (vedi `.env.example`). Assegnare i ruoli staff in `profiles.role`.
 2. **Assistente AI**:
    ```bash
    supabase secrets set ANTHROPIC_API_KEY=...       # chiave dalla Claude Console
@@ -94,4 +135,4 @@ scripts/        generazione dati territoriali, smoke test
 
 ## Test
 
-`npm run test:e2e` avvia `vite preview` e con Playwright visita 27 rotte su viewport mobile (390 px) e desktop. Controlla gli errori JavaScript, la presenza dell'H1, i link vuoti e lo scorrimento orizzontale su mobile, apre il primo dettaglio di ogni elenco e prova i flussi admin: login demo, tutte le sezioni, cambio di stato di una segnalazione e blocco di "Inoltrata" senza conferma. Durante il test le richieste a servizi esterni (tile, meteo, Overpass) vengono bloccate, così si verificano anche i messaggi di "servizio non disponibile".
+`npm run test:e2e` avvia `vite preview` e con Playwright visita 28 rotte su viewport mobile (390 px) e desktop. Controlla gli errori JavaScript, la presenza dell'H1, i link vuoti e lo scorrimento orizzontale su mobile, apre il primo dettaglio di ogni elenco e prova i flussi admin: login demo, tutte le sezioni, cambio di stato di una segnalazione e blocco di "Inoltrata" senza conferma, proposta pubblica di un evento (non visibile prima della moderazione, contatti mai esposti in pubblico), importazione di un calendario ICS e di un feed RSS come bozze. Durante il test le richieste a servizi esterni (tile, meteo, Overpass) vengono bloccate, così si verificano anche i messaggi di "servizio non disponibile".
