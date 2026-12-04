@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Clock, ExternalLink, Heart, Landmark, MapPin, Navigation, Route, Euro, Search, Info } from 'lucide-react';
 import { PLACE_CATEGORIES } from '@/config/categories';
 import { ITINERARIES, PLACE_CATEGORY_ORDER } from '@/data/places';
 import { COMUNI, FEATURED_COMUNI, getComune, comuneName } from '@/data/comuni';
 import { Artwork, Badge, Callout, ChipGroup, ComuneTag, EmptyState, PageHeader, SectionHeader } from '@/components/ui';
-import { PlaceCard } from '@/components/cards';
+import { Cover, PlaceCard } from '@/components/cards';
 import { MiniMap } from '@/components/map/MiniMap';
 import { usePublished } from '@/hooks/useContent';
 import { useApp } from '@/state/AppContext';
@@ -32,9 +32,13 @@ export function Tourism() {
       places
         .filter((p) => cat === 'all' || p.category === cat)
         .filter((p) => !comune || p.comuneIstat === comune)
-        .filter((p) => !q || normalize(`${p.name} ${p.summary} ${p.tags.join(' ')} ${comuneName(p.comuneIstat)}`).includes(normalize(q))),
+        .filter((p) => !q || normalize(`${p.name} ${p.summary} ${p.tags.join(' ')} ${comuneName(p.comuneIstat)}`).includes(normalize(q)))
+        // Prima le schede redazionali, poi quelle con foto, poi le altre
+        .sort((a, b) => Number(!!a.provenance) - Number(!!b.provenance) || Number(!b.photos.length) - Number(!a.photos.length) || a.name.localeCompare(b.name, 'it')),
     [places, cat, comune, q],
   );
+  const [shown, setShown] = useState(24);
+  useEffect(() => setShown(24), [cat, comune, q]);
   const set = (k: string, v: string) => {
     const p = new URLSearchParams(params);
     if (!v || v === 'all') p.delete(k);
@@ -97,17 +101,24 @@ export function Tourism() {
           <p className="mt-3 text-sm text-slate-500">{list.length} luoghi</p>
           {list.length ? (
             <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {list.map((p) => (
+              {list.slice(0, shown).map((p) => (
                 <PlaceCard key={p.id} p={p} />
               ))}
             </div>
           ) : (
             <EmptyState title="Nessun luogo trovato" text="La redazione può aggiungere nuove schede dal pannello di gestione." />
           )}
+          {list.length > shown && (
+            <div className="mt-6 text-center">
+              <button className="btn-outline" onClick={() => setShown((n) => n + 48)}>
+                Mostra altri luoghi ({list.length - shown})
+              </button>
+            </div>
+          )}
         </section>
         <div className="mt-8">
           <Callout tone="info" title="Come sono costruite le schede">
-            Descrizioni e note storiche sono redazionali. Orari, prezzi e coordinate puntuali vengono pubblicati solo dopo verifica con i gestori; fino ad allora la scheda rimanda ai canali ufficiali. Le immagini sono illustrazioni in attesa di fotografie con licenza.
+            Le schede redazionali hanno descrizioni e note storiche curate. Le schede segnate “da Wikidata” sono importate dalla banca dati aperta Wikidata (CC0), con coordinate puntuali e, quando disponibili, foto di Wikimedia Commons con autore e licenza. Orari e prezzi vengono pubblicati solo dopo verifica con i gestori; fino ad allora la scheda rimanda ai canali ufficiali. Dove manca una foto con licenza si usa un'illustrazione.
           </Callout>
         </div>
       </div>
@@ -123,12 +134,13 @@ function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: numb
   return 2 * R * Math.asin(Math.sqrt(x));
 }
 
+const pos = (x: Place) => x.geo ?? getComune(x.comuneIstat) ?? null;
 export function nearbyPlaces(p: Place, all: Place[], n = 4) {
-  const origin = getComune(p.comuneIstat);
+  const origin = pos(p);
   if (!origin) return all.filter((x) => x.id !== p.id).slice(0, n);
   return all
-    .filter((x) => x.id !== p.id && x.comuneIstat)
-    .map((x) => ({ x, d: distanceKm(origin, getComune(x.comuneIstat)!) }))
+    .filter((x) => x.id !== p.id && pos(x))
+    .map((x) => ({ x, d: distanceKm(origin, pos(x)!) }))
     .sort((a, b) => a.d - b.d)
     .slice(0, n)
     .map(({ x, d }) => ({ ...x, _km: d }));
@@ -147,7 +159,7 @@ export function PlaceDetail() {
   return (
     <div className="pb-10">
       <div className="relative">
-        {p.photos[0] ? <img src={p.photos[0].url} alt={p.name} className="h-72 w-full object-cover sm:h-[26rem]" /> : <Artwork seed={p.id} kind={p.category} className="h-72 w-full sm:h-[26rem]" label={`Illustrazione: ${p.name}`} />}
+        <Cover seed={p.id} kind={p.category} url={p.photos[0]?.url} credit={p.photos[0]?.credit} alt={p.name} className="h-72 w-full sm:h-[26rem]" />
         <div className="absolute inset-0 bg-gradient-to-t from-notte-950 via-notte-950/30 to-transparent" />
         <div className="container-tc absolute inset-x-0 bottom-0 pb-7 text-white">
           <Link to="/turismo" className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-white/80 hover:text-white">
@@ -170,19 +182,39 @@ export function PlaceDetail() {
       )}
       <div className="container-tc mt-8 grid gap-8 lg:grid-cols-[1fr_360px]">
         <div className="space-y-8">
-          <section>
-            <h2 className="mb-2 text-xl font-extrabold">Descrizione</h2>
-            <p className="leading-relaxed text-slate-700">{p.description}</p>
-          </section>
-          <section>
-            <h2 className="mb-2 text-xl font-extrabold">Storia</h2>
-            <p className="leading-relaxed text-slate-700">{p.history}</p>
-          </section>
+          {p.description && (
+            <section>
+              <h2 className="mb-2 text-xl font-extrabold">Descrizione</h2>
+              <p className="leading-relaxed text-slate-700">{p.description}</p>
+            </section>
+          )}
+          {p.history && (
+            <section>
+              <h2 className="mb-2 text-xl font-extrabold">Storia</h2>
+              <p className="leading-relaxed text-slate-700">{p.history}</p>
+            </section>
+          )}
+          {p.provenance && (
+            <Callout tone="info" title={`Scheda importata da ${p.provenance.name}`}>
+              Dati aperti ({p.provenance.license}), aggiornati il {new Date(p.provenance.importedAt).toLocaleDateString('it-IT')}. La redazione non ha ancora arricchito questa scheda: orari e prezzi non sono disponibili.{' '}
+              <a className="font-semibold underline" href={p.provenance.url} target="_blank" rel="noopener noreferrer">
+                Vedi la fonte
+              </a>
+              {p.provenance.wikipedia && (
+                <>
+                  {' · '}
+                  <a className="font-semibold underline" href={p.provenance.wikipedia} target="_blank" rel="noopener noreferrer">
+                    Leggi su Wikipedia
+                  </a>
+                </>
+              )}
+            </Callout>
+          )}
           <section>
             <h2 className="mb-3 text-xl font-extrabold">Posizione</h2>
             {c && <MiniMap center={p.geo ? [p.geo.lat, p.geo.lng] : [c.lat, c.lng]} highlightIstat={c.istat} zoom={p.geo ? 14 : 11} points={p.geo ? [{ ...p.geo, label: p.name }] : []} />}
             <p className="mt-2 text-xs text-slate-500">
-              {p.geo ? `Coordinate verificate (${p.geo.source}).` : `Coordinate puntuali non ancora verificate: è evidenziato il territorio del Comune di ${c?.nome ?? '—'}. Per raggiungere il luogo usa le indicazioni stradali.`}
+              {p.geo ? `Posizione da ${p.geo.source}.` : `Coordinate puntuali non ancora verificate: è evidenziato il territorio del Comune di ${c?.nome ?? '—'}. Per raggiungere il luogo usa le indicazioni stradali.`}
             </p>
           </section>
           {near.length > 0 && (
@@ -192,7 +224,7 @@ export function PlaceDetail() {
                 {near.map((x) => (
                   <div key={x.id}>
                     <PlaceCard p={x} />
-                    {'_km' in x && (x as { _km: number })._km > 0.5 && <p className="mt-1 text-xs text-slate-500">≈ {Math.round((x as { _km: number })._km)} km in linea d'aria (tra i centri dei Comuni)</p>}
+                    {'_km' in x && (x as { _km: number })._km > 0.5 && <p className="mt-1 text-xs text-slate-500">≈ {Math.round((x as { _km: number })._km * 10) / 10} km in linea d'aria{p.geo && x.geo ? '' : ' (approssimata)'}</p>}
                   </div>
                 ))}
               </div>

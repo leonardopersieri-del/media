@@ -64,6 +64,23 @@ const SEEDS: { [K in CollectionName]: () => CollectionMap[K][] } = {
 const VERSION = 'v1';
 const key = (n: string) => `tc:${VERSION}:${n}`;
 
+export function tombstones(name: string): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(key(`tombstones:${name}`)) ?? '[]') as string[]);
+  } catch {
+    return new Set();
+  }
+}
+function addTombstone(name: string, id: string) {
+  const t = tombstones(name);
+  t.add(id);
+  try {
+    localStorage.setItem(key(`tombstones:${name}`), JSON.stringify([...t]));
+  } catch {
+    /* ignora */
+  }
+}
+
 type Listener = () => void;
 export type RemoteWriter = {
   upsert: (name: CollectionName, item: { id: string }) => Promise<void>;
@@ -118,6 +135,9 @@ class Collection<T extends { id: string }> {
     void remote?.upsert(this.name, item).catch((e) => console.error('Sync remoto fallito', e));
   }
   remove(id: string) {
+    // Un elemento importato da una fonte aperta, se eliminato, non va reinserito al prossimo aggiornamento.
+    const it = this.items.find((x) => x.id === id) as { provenance?: unknown } | undefined;
+    if (it?.provenance) addTombstone(this.name, id);
     this.items = this.items.filter((x) => x.id !== id);
     this.emit();
     void remote?.remove(this.name, id).catch((e) => console.error('Sync remoto fallito', e));
@@ -148,5 +168,11 @@ export function useCollection<K extends CollectionName>(name: K): CollectionMap[
 export function resetAllData() {
   (Object.keys(db) as CollectionName[]).forEach((n) => {
     if (n !== 'users') db[n].reset();
+    try {
+      localStorage.removeItem(key(`tombstones:${n}`));
+    } catch {
+      /* ignora */
+    }
   });
+  window.dispatchEvent(new Event('tc:data-reset'));
 }

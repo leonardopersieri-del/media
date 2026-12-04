@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Building2, ExternalLink, MapPin, Search, Star, Ruler, Mail, Landmark, CalendarDays, Newspaper, Store, ChevronRight, Phone } from 'lucide-react';
+import { ArrowLeft, Building2, ExternalLink, MapPin, Search, Star, Ruler, Mail, Landmark, CalendarDays, Newspaper, Store, ChevronRight, Phone, Cross, Navigation } from 'lucide-react';
 import { COMUNI, COMUNE_INTRO, FEATURED_COMUNI, getComuneBySlug, INDICEPA_URL, SERVIZI_COMUNALI } from '@/data/comuni';
 import { Artwork, Callout, EmptyState, PageHeader, SectionHeader } from '@/components/ui';
 import { BusinessCard, EventCard, NewsCard, PlaceCard } from '@/components/cards';
@@ -8,7 +8,8 @@ import { MiniMap } from '@/components/map/MiniMap';
 import { WeatherMini } from '@/components/WeatherWidgets';
 import { usePublished, isUpcoming, sortByStart } from '@/hooks/useContent';
 import { useApp } from '@/state/AppContext';
-import { normalize, cx } from '@/lib/util';
+import { normalize, cx, directionsUrl } from '@/lib/util';
+import { useImport } from '@/services/importedData';
 import { NotFound } from './Info';
 
 export function ComuniList() {
@@ -65,7 +66,9 @@ export function ComuneDetail() {
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('panoramica');
   const news = usePublished('news', c?.istat, true).filter((n) => n.comuneIstat === c?.istat);
   const events = usePublished('events').filter((e) => e.comuneIstat === c?.istat && isUpcoming(e)).sort(sortByStart);
-  const places = usePublished('places').filter((p) => p.comuneIstat === c?.istat);
+  const places = usePublished('places')
+    .filter((p) => p.comuneIstat === c?.istat)
+    .sort((a, b) => Number(!!a.provenance) - Number(!!b.provenance) || Number(!b.photos.length) - Number(!a.photos.length));
   const biz = usePublished('businesses').filter((b) => b.comuneIstat === c?.istat);
   if (!c) return <NotFound />;
   const isMine = comune === c.istat;
@@ -170,8 +173,30 @@ export function ComuneDetail() {
           ) : (
             <EmptyState title={`Nessun evento in programma a ${c.nome}`} action={<Link to="/eventi" className="btn-outline">Eventi in provincia</Link>} />
           ))}
-        {tab === 'luoghi' && (places.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{places.map((p) => <PlaceCard key={p.id} p={p} />)}</div> : <EmptyState title={`Nessuna scheda turistica per ${c.nome}`} text="La redazione può aggiungere schede dal pannello di gestione." />)}
-        {tab === 'attivita' && (biz.length ? <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">{biz.map((b) => <BusinessCard key={b.id} b={b} />)}</div> : <EmptyState title={`Nessuna attività registrata a ${c.nome}`} action={<Link to="/attivita/registra" className="btn-primary">Registra un'attività</Link>} />)}
+        {tab === 'luoghi' && (places.length ? (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{places.slice(0, 24).map((p) => <PlaceCard key={p.id} p={p} />)}</div>
+            {places.length > 24 && (
+              <div className="mt-6 text-center">
+                <Link to={`/turismo?comune=${c.istat}`} className="btn-outline">
+                  Vedi tutti i {places.length} luoghi di {c.nome}
+                </Link>
+              </div>
+            )}
+          </>
+        ) : <EmptyState title={`Nessuna scheda turistica per ${c.nome}`} text="La redazione può aggiungere schede dal pannello di gestione." />)}
+        {tab === 'attivita' && (biz.length ? (
+          <>
+            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">{biz.slice(0, 30).map((b) => <BusinessCard key={b.id} b={b} />)}</div>
+            {biz.length > 30 && (
+              <div className="mt-6 text-center">
+                <Link to={`/attivita?comune=${c.istat}`} className="btn-outline">
+                  Vedi tutte le {biz.length} attività di {c.nome}
+                </Link>
+              </div>
+            )}
+          </>
+        ) : <EmptyState title={`Nessuna attività registrata a ${c.nome}`} action={<Link to="/attivita/registra" className="btn-primary">Registra un'attività</Link>} />)}
         {tab === 'servizi' && (
           <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
             <section>
@@ -186,25 +211,116 @@ export function ComuneDetail() {
               </ul>
               <p className="mt-3 text-sm text-slate-500">Procedure, orari degli sportelli e modulistica sono pubblicati sul sito istituzionale del Comune, che fa sempre fede.</p>
             </section>
-            <aside className="card h-fit space-y-3 p-5">
-              <h2 className="text-lg font-extrabold">Contatti istituzionali</h2>
-              <Callout tone="info">
-                I contatti ufficiali (sito web, PEC, indirizzo della sede) non sono ancora stati verificati per questo Comune. Fonte di riferimento: <strong>IndicePA</strong>, il registro ufficiale delle Pubbliche Amministrazioni.
-              </Callout>
-              <a href={INDICEPA_URL} target="_blank" rel="noopener noreferrer" className="btn-primary w-full">
-                Cerca “Comune di {c.nome}” su IndicePA <ExternalLink className="h-4 w-4" />
-              </a>
-              <p className="flex items-center gap-2 text-sm text-slate-500">
-                <Mail className="h-4 w-4" /> PEC: da verificare
-              </p>
-              <p className="flex items-center gap-2 text-sm text-slate-500">
-                <Phone className="h-4 w-4" /> Centralino: da verificare
-              </p>
-              <p className="text-xs text-slate-500">Emergenze: 112 · Guardia medica e numeri sanitari: consulta la ASL di Viterbo.</p>
+            <aside className="space-y-4">
+              <ContattiComuneCard istat={c.istat} nome={c.nome} />
             </aside>
           </div>
         )}
+        {tab === 'servizi' && <FarmacieComune istat={c.istat} nome={c.nome} />}
       </div>
     </div>
   );
 }
+
+function ContattiComuneCard({ istat, nome }: { istat: string; nome: string }) {
+  const data = useImport('comuni');
+  const k = data?.items.find((x) => x.istat === istat);
+  return (
+    <div className="card h-fit space-y-3 p-5">
+      <h2 className="text-lg font-extrabold">Contatti istituzionali</h2>
+      {data === undefined && <p className="text-sm text-slate-500">Caricamento…</p>}
+      {data !== undefined && !k && (
+        <>
+          <Callout tone="info">I contatti ufficiali di {nome} non sono disponibili in questo momento. Fonte di riferimento: IndicePA, il registro ufficiale delle Pubbliche Amministrazioni.</Callout>
+          <a href={INDICEPA_URL} target="_blank" rel="noopener noreferrer" className="btn-primary w-full">
+            Cerca su IndicePA <ExternalLink className="h-4 w-4" />
+          </a>
+        </>
+      )}
+      {k && (
+        <>
+          <ul className="space-y-2.5 text-sm">
+            <li className="flex gap-2">
+              <MapPin className="h-4 w-4 shrink-0 text-elettrico-600" /> {k.indirizzo}
+            </li>
+            {k.pec && (
+              <li className="flex gap-2">
+                <Mail className="h-4 w-4 shrink-0 text-elettrico-600" />
+                <span className="min-w-0 break-all">
+                  <span className="block text-xs text-slate-500">PEC</span>
+                  <a className="font-semibold text-elettrico-700" href={`mailto:${k.pec}`}>
+                    {k.pec}
+                  </a>
+                </span>
+              </li>
+            )}
+            {k.email && (
+              <li className="flex gap-2">
+                <Mail className="h-4 w-4 shrink-0 text-elettrico-600" />
+                <span className="min-w-0 break-all">
+                  <span className="block text-xs text-slate-500">Email</span>
+                  <a className="font-semibold text-elettrico-700" href={`mailto:${k.email}`}>
+                    {k.email}
+                  </a>
+                </span>
+              </li>
+            )}
+            {k.responsabile && (
+              <li className="flex gap-2">
+                <Building2 className="h-4 w-4 shrink-0 text-elettrico-600" /> {k.responsabile.titolo}: {k.responsabile.nome}
+              </li>
+            )}
+            <li className="text-xs text-slate-500">Codice fiscale {k.codiceFiscale} · Codice IPA {k.codiceIPA}</li>
+          </ul>
+          {k.sito && (
+            <a href={k.sito} target="_blank" rel="noopener noreferrer" className="btn-primary w-full">
+              Sito istituzionale <ExternalLink className="h-4 w-4" />
+            </a>
+          )}
+          <p className="text-xs text-slate-500">
+            Fonte: IndicePA (AgID, CC BY 4.0), dati aggiornati dall'ente il {new Date(k.aggiornatoIPA).toLocaleDateString('it-IT')}.
+          </p>
+        </>
+      )}
+      <p className="flex items-center gap-2 text-xs text-slate-500">
+        <Phone className="h-3.5 w-3.5" /> Emergenze: 112 · Guardia medica e numeri sanitari: ASL di Viterbo.
+      </p>
+    </div>
+  );
+}
+
+function FarmacieComune({ istat, nome }: { istat: string; nome: string }) {
+  const data = useImport('farmacie');
+  if (!data) return null;
+  const list = data.items.filter((f) => f.comuneIstat === istat);
+  return (
+    <section className="mt-8">
+      <h2 className="mb-1 flex items-center gap-2 text-xl font-extrabold">
+        <Cross className="h-5 w-5 text-emerald-600" /> Farmacie a {nome}
+      </h2>
+      <p className="mb-3 text-sm text-slate-500">Turni e orari non sono inclusi nei dati ufficiali: verificali con la farmacia o con l'ASL di Viterbo.</p>
+      {list.length ? (
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {list.map((f) => (
+            <li key={f.id} className="card p-4">
+              <p className="font-semibold">{f.nome}</p>
+              <p className="text-sm text-slate-600">
+                {f.indirizzo}
+                {f.frazione ? ` · ${f.frazione}` : ''}
+              </p>
+              <a className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-elettrico-700" href={f.geo ? `https://www.google.com/maps/dir/?api=1&destination=${f.geo.lat},${f.geo.lng}` : directionsUrl(`${f.indirizzo}, ${f.cap} ${nome}`)} target="_blank" rel="noopener noreferrer">
+                <Navigation className="h-4 w-4" /> Indicazioni
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-slate-600">Nessuna farmacia risulta nell'elenco ufficiale per questo Comune: la più vicina è in un Comune limitrofo.</p>
+      )}
+      <p className="mt-3 text-xs text-slate-500">
+        Fonte: {data.meta.source} ({data.meta.license}), aggiornato il {new Date(data.meta.generatedAt).toLocaleDateString('it-IT')}.
+      </p>
+    </section>
+  );
+}
+

@@ -7,6 +7,7 @@ import { db } from '@/services/store';
 import { getComune, INDICEPA_URL } from '@/data/comuni';
 import { weekendRange, fmtWeekday, fmtTime, normalize, startOfDay } from '@/lib/util';
 import { buildIndex, detectComune, search } from './retrieval';
+import { loadImport } from '@/services/importedData';
 import type { AssistantLink, AssistantProvider } from './types';
 
 type Intent = 'eventi' | 'visitare' | 'mangiare' | 'dormire' | 'musei' | 'raggiungere' | 'servizi' | 'rifiuti' | 'meteo' | 'segnala' | 'notizie' | 'saluto' | 'generico';
@@ -42,6 +43,26 @@ export const localProvider: AssistantProvider = {
     const markDemo = (demo: boolean) => {
       if (demo && !notes.includes(DEMO_NOTE)) notes.push(DEMO_NOTE);
     };
+
+    if (/farmaci/.test(q)) {
+      const data = await loadImport('farmacie');
+      if (!data) return { text: 'L\'elenco delle farmacie non è disponibile in questo momento. Puoi consultare il sito dell\'ASL di Viterbo.', links: [] };
+      if (!c)
+        return {
+          text: `Nell'elenco ufficiale del Ministero della Salute risultano ${data.items.length} farmacie attive in provincia di Viterbo. Dimmi il Comune (es. "farmacie a Tarquinia") oppure apri la mappa con il livello Servizi pubblici.`,
+          links: [{ label: 'Mappa dei servizi', to: '/mappa' }],
+        };
+      const list = data.items.filter((f) => f.comuneIstat === c.istat);
+      return {
+        text: list.length
+          ? `Farmacie a ${c.nome} secondo l'elenco ufficiale del Ministero della Salute:\n${list.map((f) => `• ${f.nome} — ${f.indirizzo}${f.frazione ? ` (${f.frazione})` : ''}`).join('\n')}\n\nTurni e orari non sono nei dati ufficiali: verificali con la farmacia o con l'ASL di Viterbo.`
+          : `Nell'elenco ufficiale non risultano farmacie a ${c.nome}: cerca nei Comuni vicini sulla mappa.`,
+        links: [
+          { label: `Servizi e contatti di ${c.nome}`, to: `/comuni/${c.slug}` },
+          { label: 'Mappa dei servizi', to: `/mappa?comune=${c.istat}` },
+        ],
+      };
+    }
 
     switch (intent) {
       case 'saluto':

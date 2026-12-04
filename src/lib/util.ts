@@ -54,3 +54,14 @@ export async function sha256(text: string) {
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
 }
+
+/** Rende leggibile in italiano un orario in formato OpenStreetMap (es. "Mo-Fr 08:00-13:00; Su off"). */
+export function osmHoursIt(s: string) {
+  const days: Record<string, string> = { Mo: 'Lun', Tu: 'Mar', We: 'Mer', Th: 'Gio', Fr: 'Ven', Sa: 'Sab', Su: 'Dom', PH: 'festivi' };
+  return s
+    .replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH)\b/g, (d) => days[d])
+    .replace(/\boff\b/g, 'chiuso')
+    .replace(/24\/7/g, 'sempre aperto')
+    .split(/\s*;\s*/)
+    .filter(Boolean);
+}

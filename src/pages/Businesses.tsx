@@ -1,16 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Clock, ExternalLink, Globe, Heart, Mail, MapPin, Navigation, Phone, Search, Store, Tag, BadgeCheck } from 'lucide-react';
 import { BUSINESS_CATEGORIES } from '@/config/categories';
 import { COMUNI, getComune } from '@/data/comuni';
-import { Artwork, Badge, Callout, ChipGroup, ComuneTag, DemoBadge, EmptyState, Field, PageHeader, SponsoredBadge } from '@/components/ui';
-import { BusinessCard } from '@/components/cards';
+import { Badge, Callout, ChipGroup, ComuneTag, DemoBadge, EmptyState, Field, PageHeader, SponsoredBadge } from '@/components/ui';
+import { BusinessCard, Cover } from '@/components/cards';
 import { MiniMap } from '@/components/map/MiniMap';
 import { usePublished } from '@/hooks/useContent';
 import { useApp } from '@/state/AppContext';
 import { db } from '@/services/store';
 import { pushNotification } from '@/services/notifications';
-import { cx, directionsUrl, fmtDate, normalize, uid } from '@/lib/util';
+import { cx, directionsUrl, fmtDate, normalize, osmHoursIt, uid } from '@/lib/util';
 import type { BusinessCategory, BusinessRequest } from '@/types';
 import { NotFound } from './Info';
 
@@ -21,6 +21,10 @@ export function Businesses() {
   const comune = params.get('comune') ?? selComune ?? '';
   const [q, setQ] = useState('');
   const all = usePublished('businesses');
+  const [shown, setShown] = useState(30);
+  useEffect(() => {
+    setShown(30);
+  }, [cat, comune, q]);
   const list = useMemo(
     () =>
       all
@@ -67,12 +71,19 @@ export function Businesses() {
         <p className="mt-3 text-sm text-slate-500">{list.length} attività</p>
         {list.length ? (
           <div className="mt-3 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-            {list.map((b) => (
+            {list.slice(0, shown).map((b) => (
               <BusinessCard key={b.id} b={b} />
             ))}
           </div>
         ) : (
           <EmptyState title="Nessuna attività trovata" text="Conosci un'attività della zona? Invitala a registrarsi." action={<Link to="/attivita/registra" className="btn-primary">Registra un'attività</Link>} />
+        )}
+        {list.length > shown && (
+          <div className="mt-6 text-center">
+            <button className="btn-outline" onClick={() => setShown((n) => n + 60)}>
+              Mostra altre attività ({list.length - shown})
+            </button>
+          </div>
         )}
       </div>
     </>
@@ -93,7 +104,7 @@ export function BusinessDetail() {
         <ArrowLeft className="h-4 w-4" /> Attività
       </Link>
       <div className="overflow-hidden rounded-3xl">
-        {b.photos[0] ? <img src={b.photos[0].url} alt={b.name} className="aspect-[21/8] w-full object-cover" /> : <Artwork seed={b.id} kind="town" className="aspect-[21/8] w-full" />}
+        <Cover seed={b.id} kind="town" url={b.photos[0]?.url} alt={b.name} className="aspect-[21/8] w-full" />
       </div>
       <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -117,7 +128,16 @@ export function BusinessDetail() {
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-6">
           {b.sponsored && <Callout tone="warn">Questa scheda è un <strong>contenuto sponsorizzato</strong>: l'attività ha acquistato maggiore visibilità sulla piattaforma.</Callout>}
-          <p className="leading-relaxed text-slate-700">{b.description}</p>
+          {b.description && <p className="leading-relaxed text-slate-700">{b.description}</p>}
+          {b.provenance && !b.claimedBy && (
+            <Callout tone="info" title={`Scheda importata da ${b.provenance.name}`}>
+              {b.provenance.note} Licenza {b.provenance.license}.{' '}
+              <a className="font-semibold underline" href={b.provenance.url} target="_blank" rel="noopener noreferrer">
+                Vedi la fonte
+              </a>
+              . Se sei il titolare puoi rivendicarla e correggerla.
+            </Callout>
+          )}
           {b.services.length > 0 && (
             <section>
               <h2 className="mb-2 text-lg font-extrabold">Servizi offerti</h2>
@@ -147,8 +167,8 @@ export function BusinessDetail() {
           {c && (
             <section>
               <h2 className="mb-2 text-lg font-extrabold">Mappa</h2>
-              <MiniMap center={[c.lat, c.lng]} highlightIstat={c.istat} zoom={11} />
-              <p className="mt-1 text-xs text-slate-500">Posizione esatta non disponibile: è evidenziato il territorio comunale.</p>
+              <MiniMap center={b.geo ? [b.geo.lat, b.geo.lng] : [c.lat, c.lng]} highlightIstat={c.istat} zoom={b.geo ? 16 : 11} points={b.geo ? [{ ...b.geo, label: b.name }] : []} />
+              <p className="mt-1 text-xs text-slate-500">{b.geo ? `Posizione da ${b.geo.source}.` : 'Posizione esatta non disponibile: è evidenziato il territorio comunale.'}</p>
             </section>
           )}
         </div>
@@ -157,7 +177,21 @@ export function BusinessDetail() {
             <MapPin className="h-5 w-5 shrink-0 text-elettrico-600" /> {b.address ?? 'Indirizzo non disponibile'}
           </p>
           <p className="flex gap-3 text-sm">
-            <Clock className="h-5 w-5 shrink-0 text-elettrico-600" /> {b.hours ?? 'Orari non disponibili'}
+            <Clock className="h-5 w-5 shrink-0 text-elettrico-600" />
+            {b.hours ? (
+              b.hours
+            ) : b.sourceHours ? (
+              <span>
+                {osmHoursIt(b.sourceHours).map((h) => (
+                  <span key={h} className="block">
+                    {h}
+                  </span>
+                ))}
+                <span className="block text-xs text-slate-500">Orari indicati su {b.provenance?.name ?? 'fonte esterna'}, da verificare</span>
+              </span>
+            ) : (
+              'Orari non disponibili'
+            )}
           </p>
           <p className="flex gap-3 text-sm">
             <Phone className="h-5 w-5 shrink-0 text-elettrico-600" /> {b.phone ? <a href={`tel:${b.phone}`}>{b.phone}</a> : 'Telefono non disponibile'}
@@ -175,8 +209,8 @@ export function BusinessDetail() {
               'Sito web non disponibile'
             )}
           </p>
-          {b.address && (
-            <a className="btn-primary w-full" href={directionsUrl(`${b.address}, ${c?.nome}`)} target="_blank" rel="noopener noreferrer">
+          {(b.address || b.geo) && (
+            <a className="btn-primary w-full" href={b.geo ? `https://www.google.com/maps/dir/?api=1&destination=${b.geo.lat},${b.geo.lng}` : directionsUrl(`${b.address}, ${c?.nome}`)} target="_blank" rel="noopener noreferrer">
               <Navigation className="h-4 w-4" /> Indicazioni
             </a>
           )}

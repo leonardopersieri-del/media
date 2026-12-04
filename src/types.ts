@@ -32,6 +32,16 @@ export interface Source {
   verified?: boolean;
 }
 
+/** Provenienza di un dato importato automaticamente da una fonte aperta. */
+export interface Provenance {
+  name: string; // es. "Wikidata", "OpenStreetMap"
+  url: string; // pagina dell'elemento nella fonte
+  license: string;
+  importedAt: string; // ISO
+  note?: string;
+  wikipedia?: string;
+}
+
 export interface BaseContent {
   id: string;
   comuneIstat: string | null; // null = intera provincia
@@ -119,6 +129,7 @@ export interface Place extends BaseContent {
   photos: { url: string; credit: string }[];
   tags: string[];
   verifiedInfo: boolean; // orari/prezzi verificati?
+  provenance?: Provenance;
 }
 
 export type BusinessCategory =
@@ -147,6 +158,11 @@ export interface Business extends BaseContent {
   sponsored: boolean;
   offers: { title: string; until?: string }[];
   claimedBy?: string; // userId del titolare verificato
+  /** Posizione puntuale dalla fonte (es. OpenStreetMap). */
+  geo?: { lat: number; lng: number; source: string };
+  /** Orari come dichiarati dalla fonte, da verificare (formato OpenStreetMap opening_hours). */
+  sourceHours?: string;
+  provenance?: Provenance;
 }
 
 export type NoticeLevel = 'info' | 'importante' | 'urgente';

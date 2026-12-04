@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Calendar, Clock, Euro, Ticket, AlertTriangle, Info, Bell } from 'lucide-react';
 import { Artwork, Badge, ComuneTag, DemoBadge, FavButton, SourceBadge, SponsoredBadge } from '@/components/ui';
@@ -6,9 +7,18 @@ import { useApp } from '@/state/AppContext';
 import { cx, fmtDateShort, fmtTime, relTime, fmtDate } from '@/lib/util';
 import type { Business, EventItem, NewsArticle, Notice, Place } from '@/types';
 
-function Cover({ seed, kind, url, alt, className }: { seed: string; kind?: string; url?: string; alt: string; className: string }) {
-  return url ? (
-    <img src={url} alt={alt} loading="lazy" className={cx('object-cover', className)} />
+export function Cover({ seed, kind, url, alt, className, credit }: { seed: string; kind?: string; url?: string; alt: string; className: string; credit?: string }) {
+  // Se la foto remota non si carica (rete, link scaduto, pagina che blocca immagini esterne) si usa l'illustrazione.
+  const [failed, setFailed] = useState(false);
+  return url && !failed ? (
+    credit ? (
+      <figure className={cx('relative', className)}>
+        <img src={url} alt={alt} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="h-full w-full object-cover" />
+        <figcaption className="absolute right-2 top-2 max-w-[70%] truncate rounded bg-black/50 px-1.5 py-0.5 text-[10px] text-white/90">Foto: {credit}</figcaption>
+      </figure>
+    ) : (
+      <img src={url} alt={alt} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} className={cx('object-cover', className)} />
+    )
   ) : (
     <Artwork seed={seed} kind={kind} className={className} label={`Illustrazione: ${alt}`} />
   );
@@ -107,6 +117,7 @@ export function PlaceCard({ p, size = 'md' }: { p: Place; size?: 'md' | 'lg' }) 
           <p className="mt-1 line-clamp-2 text-sm text-white/80">{p.summary}</p>
           <ComuneTag istat={p.comuneIstat} className="mt-2 !text-white/80" />
         </div>
+        {p.provenance && <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-notte-800">da {p.provenance.name}</span>}
       </div>
     </Link>
   );
@@ -131,6 +142,7 @@ export function BusinessCard({ b }: { b: Business }) {
         <div className="mt-2 flex flex-wrap gap-1.5">
           {b.sponsored && <SponsoredBadge />}
           {b.demo && <DemoBadge />}
+          {b.provenance && !b.claimedBy && <Badge className="bg-slate-100 text-slate-600">da {b.provenance.name} · non verificata</Badge>}
           {b.services.slice(0, 2).map((s) => (
             <Badge key={s} className="bg-slate-100 text-slate-700">
               {s}

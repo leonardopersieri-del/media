@@ -4,7 +4,8 @@ import { MapContainer, TileLayer, GeoJSON, Marker, CircleMarker, Popup, useMap }
 import L from 'leaflet';
 import { Layers, Loader2, MapPin, Search, X, Landmark, CalendarDays, Store, Building2, ChevronRight, AlertCircle, Megaphone } from 'lucide-react';
 import { COMUNI, getComune, COMUNE_INTRO } from '@/data/comuni';
-import { PLACE_CATEGORIES } from '@/config/categories';
+import { BUSINESS_CATEGORIES, PLACE_CATEGORIES } from '@/config/categories';
+import { useImport } from '@/services/importedData';
 import { usePublished, isUpcoming } from '@/hooks/useContent';
 import { useCollection } from '@/services/store';
 import { loadBoundaries, loadPublicServices, SERVICE_LABELS, type BoundaryFC, type PublicService, type ServiceKind } from '@/services/geo';
@@ -65,6 +66,7 @@ export default function MapPage() {
   const events = usePublished('events').filter((e) => isUpcoming(e));
   const businesses = usePublished('businesses');
   const reports = useCollection('reports').filter((r) => r.publicVisible);
+  const farmacie = useImport('farmacie');
 
   useEffect(() => {
     loadBoundaries().then(setFc).catch(() => setFcError(true));
@@ -183,7 +185,7 @@ export default function MapPage() {
         </div>
       )}
       <p className="rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500">
-        I numeri sulla mappa indicano quanti contenuti sono associati a ciascun Comune: i segnaposto sono posti nel centro del Comune (dati ISTAT) perché le coordinate puntuali dei singoli contenuti non sono ancora verificate. I servizi pubblici OSM hanno invece la loro posizione reale.
+        I numeri indicano quanti contenuti sono associati a ciascun Comune. Selezionando un Comune compaiono i singoli luoghi (posizione da Wikidata) e attività (posizione da OpenStreetMap) che hanno coordinate; gli altri contenuti restano conteggiati sul centro del Comune. Farmacie: elenco ufficiale del Ministero della Salute; altri servizi pubblici: OpenStreetMap.
       </p>
     </div>
   );
@@ -218,9 +220,53 @@ export default function MapPage() {
             <Marker key={istat} position={[c.lat, c.lng]} icon={countIcon(n, istat === selected)} eventHandlers={{ click: () => select(istat) }} title={`${c.nome}: ${n} contenuti`} keyboard />
           );
         })}
+        {selected && active.luoghi &&
+          places
+            .filter((p) => p.comuneIstat === selected && p.geo && (placeCat === 'all' || p.category === placeCat))
+            .map((p) => (
+              <CircleMarker key={p.id} center={[p.geo!.lat, p.geo!.lng]} radius={6} pathOptions={{ color: '#fff', weight: 1.5, fillColor: '#d1a033', fillOpacity: 0.95 }}>
+                <Popup>
+                  <p className="text-xs font-bold uppercase text-amber-700">{PLACE_CATEGORIES[p.category]}</p>
+                  <p className="font-semibold">{p.name}</p>
+                  <Link to={`/turismo/luoghi/${p.id}`} className="text-xs">
+                    Apri la scheda
+                  </Link>
+                </Popup>
+              </CircleMarker>
+            ))}
+        {selected && active.attivita &&
+          businesses
+            .filter((b) => b.comuneIstat === selected && b.geo)
+            .map((b) => (
+              <CircleMarker key={b.id} center={[b.geo!.lat, b.geo!.lng]} radius={5} pathOptions={{ color: '#fff', weight: 1.5, fillColor: '#059669', fillOpacity: 0.95 }}>
+                <Popup>
+                  <p className="text-xs font-bold uppercase text-emerald-700">{BUSINESS_CATEGORIES[b.category]}</p>
+                  <p className="font-semibold">{b.name}</p>
+                  <Link to={`/attivita/${b.id}`} className="text-xs">
+                    Apri la scheda
+                  </Link>
+                </Popup>
+              </CircleMarker>
+            ))}
+        {active.servizi &&
+          svcKinds.pharmacy &&
+          (farmacie?.items ?? [])
+            .filter((f) => f.geo)
+            .map((f) => (
+              <CircleMarker key={f.id} center={[f.geo!.lat, f.geo!.lng]} radius={6} pathOptions={{ color: '#fff', weight: 1.5, fillColor: SERVICE_COLORS.pharmacy, fillOpacity: 0.95 }}>
+                <Popup>
+                  <p className="text-xs font-bold uppercase" style={{ color: SERVICE_COLORS.pharmacy }}>
+                    Farmacia
+                  </p>
+                  <p className="font-semibold">{f.nome}</p>
+                  <p className="text-xs">{f.indirizzo}</p>
+                  <p className="text-xs text-slate-500">Fonte: Ministero della Salute. Turni e orari da verificare.</p>
+                </Popup>
+              </CircleMarker>
+            ))}
         {active.servizi &&
           services.data
-            .filter((s) => svcKinds[s.kind])
+            .filter((s) => svcKinds[s.kind] && !(s.kind === 'pharmacy' && farmacie))
             .map((s) => (
               <CircleMarker key={s.id} center={[s.lat, s.lng]} radius={6} pathOptions={{ color: '#fff', weight: 1.5, fillColor: SERVICE_COLORS[s.kind], fillOpacity: 0.95 }}>
                 <Popup>

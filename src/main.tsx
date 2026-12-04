@@ -4,6 +4,7 @@ import { BrowserRouter, HashRouter } from 'react-router-dom';
 import App from './App';
 import { AppProvider } from './state/AppContext';
 import { initSupabaseSync } from './services/supabaseSync';
+import { mergeImportedData } from './services/importedData';
 import './index.css';
 
 // Se l'archiviazione del browser non è disponibile (es. frame isolati), usa una memoria temporanea.
@@ -33,6 +34,7 @@ for (const name of ['localStorage', 'sessionStorage'] as const) {
 const Router = import.meta.env.VITE_ROUTER === 'hash' ? HashRouter : BrowserRouter;
 
 void initSupabaseSync().catch((e) => console.warn('Supabase non inizializzato', e));
+void mergeImportedData();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

@@ -4,6 +4,7 @@ import { features } from '@/config/env';
 import { useApp } from '@/state/AppContext';
 import { PageHeader, Callout } from '@/components/ui';
 import { activeProvider } from '@/services/assistant';
+import { useImport } from '@/services/importedData';
 
 function Doc({ eyebrow, title, children }: { eyebrow: string; title: string; children: React.ReactNode }) {
   return (
@@ -88,9 +89,52 @@ export function Accessibility() {
   );
 }
 
+const IMPORT_LABELS = { places: 'Luoghi di interesse', businesses: 'Attività commerciali e ricettive', farmacie: 'Farmacie', comuni: 'Contatti ufficiali dei Comuni' } as const;
+
+function ImportedSources() {
+  const places = useImport('places');
+  const businesses = useImport('businesses');
+  const farmacie = useImport('farmacie');
+  const comuni = useImport('comuni');
+  const rows = [
+    ['places', places],
+    ['businesses', businesses],
+    ['farmacie', farmacie],
+    ['comuni', comuni],
+  ] as const;
+  return (
+    <ul>
+      {rows.map(([k, d]) => (
+        <li key={k}>
+          <strong>{IMPORT_LABELS[k]}</strong>:{' '}
+          {d === undefined ? (
+            'caricamento…'
+          ) : d ? (
+            <>
+              {d.meta.count} elementi da{' '}
+              <a href={d.meta.url} target="_blank" rel="noopener noreferrer">
+                {d.meta.source}
+              </a>{' '}
+              ({d.meta.license}), aggiornati il {new Date(d.meta.generatedAt).toLocaleDateString('it-IT')}.{d.meta.note ? ` ${d.meta.note}` : ''}
+            </>
+          ) : (
+            'non ancora importati.'
+          )}
+        </li>
+      ))}
+      <li>
+        Gli import sono riproducibili con <code>scripts/import-open-data.mjs</code> e vengono ripetuti ogni mese. Le schede modificate dalla redazione non vengono sovrascritte.
+      </li>
+    </ul>
+  );
+}
+
 export function Sources() {
   return (
     <Doc eyebrow="Trasparenza" title="Fonti dei dati e crediti">
+      <h2>Dati importati da fonti aperte</h2>
+      <ImportedSources />
+      <h2>Altre fonti</h2>
       <ul>
         <li>
           <strong>Comuni</strong>: elenco, codici ISTAT, CAP, superficie e coordinate del centro dei 60 Comuni — dati ISTAT, tramite il pacchetto open source <em>italian-cap-comuni-province</em> (licenza MIT).
