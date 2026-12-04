@@ -82,7 +82,7 @@ export function ComuneDetail() {
           <Link to="/comuni" className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-white/80 hover:text-white">
             <ArrowLeft className="h-4 w-4" /> Tutti i Comuni
           </Link>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-elettrico-300">{c.capoluogo ? 'Capoluogo di provincia' : 'Comune della Provincia di Viterbo'}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-oro-300">{c.capoluogo ? 'Capoluogo di provincia' : 'Comune della Provincia di Viterbo'}</p>
           <h1 className="mt-1 text-4xl font-extrabold sm:text-5xl">{c.nome}</h1>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <button onClick={() => setComune(isMine ? null : c.istat)} className={cx('btn', isMine ? 'bg-elettrico-500 text-white' : 'bg-white text-notte-900')} aria-pressed={isMine}>

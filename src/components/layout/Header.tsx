@@ -7,20 +7,27 @@ import { NotificationsPanel, useUnreadCount } from './NotificationsPanel';
 import { useApp } from '@/state/AppContext';
 import { isStaff } from '@/services/permissions';
 import { cx } from '@/lib/util';
+import { env } from '@/config/env';
 
 export function Logo({ light = true }: { light?: boolean }) {
+  const stemma = env.enteLogo ? `${import.meta.env.BASE_URL}${env.enteLogo.replace(/^\//, '')}` : '';
   return (
     <span className="inline-flex items-center gap-2.5">
-      <svg viewBox="0 0 64 64" className="h-9 w-9 shrink-0" aria-hidden>
-        <rect width="64" height="64" rx="16" fill={light ? '#ffffff14' : '#0a1430'} />
-        <path d="M12 44c8-10 14-14 20-14s12 4 20 14" stroke="#1fa8ff" strokeWidth="5" fill="none" strokeLinecap="round" />
-        <circle cx="32" cy="22" r="6" fill="#d1a033" />
-        <circle cx="14" cy="44" r="3" fill="#55c4ff" />
-        <circle cx="50" cy="44" r="3" fill="#55c4ff" />
-      </svg>
+      {stemma ? (
+        <img src={stemma} alt={`Stemma ${env.enteNome}`} className="h-11 w-auto shrink-0 drop-shadow-sm" width={26} height={44} />
+      ) : (
+        <svg viewBox="0 0 64 64" className="h-9 w-9 shrink-0" aria-hidden>
+          <rect width="64" height="64" rx="16" fill={light ? '#ffffff14' : '#121f4a'} />
+          <path d="M12 44c8-10 14-14 20-14s12 4 20 14" stroke="#5079c8" strokeWidth="5" fill="none" strokeLinecap="round" />
+          <circle cx="32" cy="22" r="6" fill="#c4a24a" />
+          <circle cx="14" cy="44" r="3" fill="#7d9edc" />
+          <circle cx="50" cy="44" r="3" fill="#7d9edc" />
+        </svg>
+      )}
+      {stemma && <span className={cx('h-8 w-px shrink-0', light ? 'bg-oro-400/60' : 'bg-oro-500/50')} aria-hidden />}
       <span className={cx('font-display leading-none', light ? 'text-white' : 'text-notte-900')}>
         <span className="block text-[15px] font-extrabold tracking-[0.08em]">TUSCIA CONNECT</span>
-        <span className={cx('block text-[10px] font-medium tracking-wide', light ? 'text-notte-200/80' : 'text-slate-500')}>Il territorio, finalmente connesso.</span>
+        <span className={cx('mt-0.5 hidden text-[10px] font-semibold uppercase tracking-[0.12em] sm:block', light ? 'text-oro-300' : 'text-oro-600')}>Il territorio, finalmente connesso.</span>
       </span>
     </span>
   );
@@ -46,7 +53,7 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-notte-950/95 text-white shadow-lg shadow-notte-950/10 backdrop-blur supports-[backdrop-filter]:bg-notte-950/85">
+    <header className="sticky top-0 z-40 border-b-2 border-oro-500 bg-notte-900 text-white shadow-lg shadow-notte-950/10">
       <a href="#contenuto" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-notte-900">
         Vai al contenuto
       </a>

@@ -347,7 +347,7 @@ export function ReportNew() {
           <div className="h-80 overflow-hidden rounded-2xl ring-1 ring-slate-200 lg:h-[28rem]">
             <MapContainer key={f.comuneIstat} center={f.position ? [f.position.lat, f.position.lng] : [c.lat, c.lng]} zoom={13} style={{ height: '100%' }}>
               <TileLayer url={OSM_TILES} attribution={OSM_ATTR} />
-              {fc && <GeoJSON data={{ ...fc, features: fc.features.filter((x) => x.properties.istat === f.comuneIstat) } as BoundaryFC} style={{ color: '#1fa8ff', weight: 2, fillOpacity: 0.05 }} />}
+              {fc && <GeoJSON data={{ ...fc, features: fc.features.filter((x) => x.properties.istat === f.comuneIstat) } as BoundaryFC} style={{ color: '#5079c8', weight: 2, fillOpacity: 0.05 }} />}
               <PickPosition onPick={pick} />
               {f.position && <CircleMarker center={[f.position.lat, f.position.lng]} radius={10} pathOptions={{ color: '#fff', weight: 3, fillColor: '#e11d48', fillOpacity: 1 }} />}
             </MapContainer>

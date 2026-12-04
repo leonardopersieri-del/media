@@ -6,11 +6,11 @@
 import { memo } from 'react';
 
 const PALETTES = [
-  { sky: ['#0a1430', '#1e3669', '#d77657'], hills: ['#152852', '#0e1c3c', '#060c1f'], sun: '#ddb95a', water: '#1fa8ff' },
-  { sky: ['#152852', '#2d4a87', '#e5a187'], hills: ['#1e3669', '#152852', '#0a1430'], sun: '#ead595', water: '#55c4ff' },
-  { sky: ['#06223f', '#0058a5', '#93dbff'], hills: ['#064b88', '#0b3f70', '#0a1430'], sun: '#f5ebcc', water: '#c9edff' },
-  { sky: ['#2a1a12', '#8b3927', '#ddb95a'], hills: ['#723226', '#5f2d24', '#2a1a12'], sun: '#f5ebcc', water: '#ddb95a' },
-  { sky: ['#0e1c3c', '#4d6aa8', '#ead595'], hills: ['#2d4a87', '#1e3669', '#0e1c3c'], sun: '#fbf7ec', water: '#93dbff' },
+  { sky: ['#121f4a', '#253a7a', '#d65a4e'], hills: ['#1d3068', '#172757', '#0b1431'], sun: '#d4b766', water: '#5079c8' },
+  { sky: ['#1d3068', '#2f4789', '#e48b82'], hills: ['#253a7a', '#1d3068', '#121f4a'], sun: '#e5d199', water: '#7d9edc' },
+  { sky: ['#06223f', '#1f3c75', '#adc3eb'], hills: ['#1a3262', '#152950', '#121f4a'], sun: '#f2e8cc', water: '#d6e1f5' },
+  { sky: ['#2a1a12', '#86271e', '#d4b766'], hills: ['#6e211b', '#5b1d18', '#2a1a12'], sun: '#f2e8cc', water: '#d4b766' },
+  { sky: ['#172757', '#4f67a6', '#e5d199'], hills: ['#2f4789', '#253a7a', '#172757'], sun: '#faf6ec', water: '#adc3eb' },
 ];
 
 function hash(s: string) {

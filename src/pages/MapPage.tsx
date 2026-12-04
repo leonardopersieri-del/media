@@ -16,20 +16,20 @@ import type { PlaceCategory } from '@/types';
 
 type LayerKey = 'luoghi' | 'eventi' | 'attivita' | 'segnalazioni' | 'servizi';
 const LAYERS: { key: LayerKey; label: string; color: string; icon: typeof MapPin }[] = [
-  { key: 'luoghi', label: 'Monumenti e attrazioni', color: '#b8862a', icon: Landmark },
-  { key: 'eventi', label: 'Eventi in programma', color: '#c45a3a', icon: CalendarDays },
+  { key: 'luoghi', label: 'Monumenti e attrazioni', color: '#ad8b3a', icon: Landmark },
+  { key: 'eventi', label: 'Eventi in programma', color: '#c0392b', icon: CalendarDays },
   { key: 'attivita', label: 'Attività commerciali', color: '#059669', icon: Store },
   { key: 'segnalazioni', label: 'Segnalazioni pubbliche', color: '#e11d48', icon: Megaphone },
-  { key: 'servizi', label: 'Servizi pubblici (OSM)', color: '#008cf0', icon: Building2 },
+  { key: 'servizi', label: 'Servizi pubblici (OSM)', color: '#2f5aa8', icon: Building2 },
 ];
 const SERVICE_COLORS: Record<ServiceKind, string> = {
   pharmacy: '#16a34a',
   hospital: '#dc2626',
-  townhall: '#0a1430',
-  police: '#1e3669',
-  post_office: '#d1a033',
+  townhall: '#121f4a',
+  police: '#253a7a',
+  post_office: '#c4a24a',
   library: '#7c3aed',
-  train_station: '#008cf0',
+  train_station: '#2f5aa8',
 };
 
 function FlyTo({ target }: { target: [number, number, number] | null }) {
@@ -43,7 +43,7 @@ function FlyTo({ target }: { target: [number, number, number] | null }) {
 const countIcon = (n: number, active: boolean) =>
   L.divIcon({
     className: '',
-    html: `<div class="tc-marker" style="width:${active ? 34 : 28}px;height:${active ? 34 : 28}px;background:${active ? '#1fa8ff' : '#0a1430'}">${n}</div>`,
+    html: `<div class="tc-marker" style="width:${active ? 34 : 28}px;height:${active ? 34 : 28}px;background:${active ? '#5079c8' : '#121f4a'}">${n}</div>`,
     iconSize: [active ? 34 : 28, active ? 34 : 28],
     iconAnchor: [active ? 17 : 14, active ? 17 : 14],
   });
@@ -201,9 +201,9 @@ export default function MapPage() {
             key={selected ?? 'none'}
             data={fc}
             style={(f) => ({
-              color: f?.properties.istat === selected ? '#1fa8ff' : '#2d4a87',
+              color: f?.properties.istat === selected ? '#5079c8' : '#2f4789',
               weight: f?.properties.istat === selected ? 3 : 1,
-              fillColor: f?.properties.istat === selected ? '#1fa8ff' : '#0a1430',
+              fillColor: f?.properties.istat === selected ? '#5079c8' : '#121f4a',
               fillOpacity: f?.properties.istat === selected ? 0.18 : 0.04,
             })}
             onEachFeature={(f, layer) => {
@@ -224,7 +224,7 @@ export default function MapPage() {
           places
             .filter((p) => p.comuneIstat === selected && p.geo && (placeCat === 'all' || p.category === placeCat))
             .map((p) => (
-              <CircleMarker key={p.id} center={[p.geo!.lat, p.geo!.lng]} radius={6} pathOptions={{ color: '#fff', weight: 1.5, fillColor: '#d1a033', fillOpacity: 0.95 }}>
+              <CircleMarker key={p.id} center={[p.geo!.lat, p.geo!.lng]} radius={6} pathOptions={{ color: '#fff', weight: 1.5, fillColor: '#c4a24a', fillOpacity: 0.95 }}>
                 <Popup>
                   <p className="text-xs font-bold uppercase text-amber-700">{PLACE_CATEGORIES[p.category]}</p>
                   <p className="font-semibold">{p.name}</p>
@@ -361,15 +361,15 @@ export default function MapPage() {
           {COMUNE_INTRO[sel.istat] && <p className="mt-3 line-clamp-3 text-sm text-slate-600">{COMUNE_INTRO[sel.istat]}</p>}
           <div className="mt-4 space-y-3">
             {active.luoghi && selData.places.length > 0 && (
-              <MapList title="Attrazioni" color="#b8862a" items={selData.places.map((p) => ({ label: p.name, to: `/turismo/luoghi/${p.id}` }))} />
+              <MapList title="Attrazioni" color="#ad8b3a" items={selData.places.map((p) => ({ label: p.name, to: `/turismo/luoghi/${p.id}` }))} />
             )}
-            {active.eventi && selData.events.length > 0 && <MapList title="Eventi" color="#c45a3a" items={selData.events.map((e) => ({ label: e.title, to: `/eventi/${e.id}` }))} />}
+            {active.eventi && selData.events.length > 0 && <MapList title="Eventi" color="#c0392b" items={selData.events.map((e) => ({ label: e.title, to: `/eventi/${e.id}` }))} />}
             {active.attivita && selData.businesses.length > 0 && <MapList title="Attività" color="#059669" items={selData.businesses.map((b) => ({ label: b.name, to: `/attivita/${b.id}` }))} />}
             {active.segnalazioni && selData.reports.length > 0 && <MapList title="Segnalazioni" color="#e11d48" items={selData.reports.map((r) => ({ label: `${r.code} · ${r.description}`, to: `/segnalazioni/${r.code}` }))} />}
             {active.servizi && selData.services.length > 0 && (
               <MapList
                 title="Servizi pubblici (OSM)"
-                color="#008cf0"
+                color="#2f5aa8"
                 items={selData.services.slice(0, 12).map((s) => ({ label: `${s.name} · ${SERVICE_LABELS[s.kind]}`, href: `https://www.openstreetmap.org/${s.id}` }))}
               />
             )}

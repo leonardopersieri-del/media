@@ -33,10 +33,10 @@ export function MiniMap({
     <div className="overflow-hidden rounded-2xl ring-1 ring-slate-200" style={{ height }}>
       <MapContainer center={center} zoom={zoom} scrollWheelZoom={false} style={{ height: '100%', width: '100%' }}>
         <TileLayer url={OSM_TILES} attribution={OSM_ATTR} />
-        {feature && <GeoJSON key={highlightIstat} data={feature} style={{ color: '#1fa8ff', weight: 2, fillColor: '#1fa8ff', fillOpacity: 0.08 }} />}
-        {path && <Polyline positions={path} pathOptions={{ color: '#d1a033', weight: 3, dashArray: '6 8' }} />}
+        {feature && <GeoJSON key={highlightIstat} data={feature} style={{ color: '#5079c8', weight: 2, fillColor: '#5079c8', fillOpacity: 0.08 }} />}
+        {path && <Polyline positions={path} pathOptions={{ color: '#c4a24a', weight: 3, dashArray: '6 8' }} />}
         {points.map((p, i) => (
-          <CircleMarker key={i} center={[p.lat, p.lng]} radius={8} pathOptions={{ color: '#fff', weight: 2, fillColor: '#0a1430', fillOpacity: 1 }}>
+          <CircleMarker key={i} center={[p.lat, p.lng]} radius={8} pathOptions={{ color: '#fff', weight: 2, fillColor: '#121f4a', fillOpacity: 1 }}>
             <Tooltip>{p.label}</Tooltip>
           </CircleMarker>
         ))}

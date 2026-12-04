@@ -24,7 +24,7 @@ function Hero() {
     <section className="relative isolate overflow-hidden bg-notte-950 text-white">
       <Artwork seed="tuscia-hero-civita" kind="town" className="absolute inset-0 -z-10 h-full w-full opacity-90" label="Illustrazione: borgo su sperone di tufo al tramonto" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-b from-notte-950/70 via-notte-950/55 to-notte-950" />
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_left,rgba(31,168,255,.25),transparent_50%)]" />
+      <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_left,rgba(47,90,168,.25),transparent_50%)]" />
       <div className="container-tc relative z-10 pb-10 pt-10 sm:pb-16 sm:pt-16 lg:pt-20">
         <div className="flex flex-wrap items-center gap-2">
           <ComuneSelector variant="hero" />
@@ -294,7 +294,7 @@ export default function Home() {
               <Bot className="h-6 w-6" />
             </span>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-elettrico-200">Assistente virtuale</p>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-oro-300">Assistente virtuale</p>
               <h2 className="text-2xl font-extrabold">Chiedi a Tuscia AI</h2>
             </div>
           </div>

@@ -75,12 +75,12 @@ export function MobileMore({ to, label = 'Vedi tutto' }: { to: string; label?: s
 export function PageHeader({ eyebrow, title, subtitle, children, icon }: { eyebrow?: string; title: string; subtitle?: string; children?: ReactNode; icon?: ReactNode }) {
   return (
     <div className="relative overflow-hidden bg-notte-950 text-white">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(31,168,255,.28),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(209,160,51,.18),transparent_50%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(47,90,168,.28),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(196,162,74,.18),transparent_50%)]" />
       <div className="container-tc relative py-8 sm:py-12">
         <div className="flex items-start gap-4">
           {icon && <div className="hidden rounded-2xl bg-white/10 p-3 ring-1 ring-white/15 sm:block">{icon}</div>}
           <div className="min-w-0 flex-1">
-            {eyebrow && <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-elettrico-300">{eyebrow}</p>}
+            {eyebrow && <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-oro-300">{eyebrow}</p>}
             <h1 className="text-3xl font-extrabold sm:text-4xl">{title}</h1>
             {subtitle && <p className="mt-2 max-w-2xl text-base text-notte-100/80">{subtitle}</p>}
           </div>

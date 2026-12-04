@@ -10,6 +10,9 @@ export const env = {
   assistantEndpoint: v('VITE_ASSISTANT_ENDPOINT'),
   alertsEndpoint: v('VITE_ALERTS_ENDPOINT'),
   importEndpoint: v('VITE_IMPORT_ENDPOINT'),
+  /** Stemma dell'ente mostrato accanto al marchio. "off" per non mostrarlo. */
+  enteLogo: v('VITE_ENTE_LOGO') === 'off' ? '' : v('VITE_ENTE_LOGO') || 'brand/stemma-provincia-viterbo.png',
+  enteNome: v('VITE_ENTE_NOME') || 'Provincia di Viterbo',
 };
 
 export const features = {
