@@ -271,7 +271,7 @@ export function Moderation() {
   const biz = useCollection('businesses');
   const pending = [
     ...news.filter((x) => x.status === 'in-moderazione').map((x) => ({ kind: 'news' as const, id: x.id, title: x.title, href: '/admin/notizie' })),
-    ...events.filter((x) => x.status === 'in-moderazione').map((x) => ({ kind: 'events' as const, id: x.id, title: x.title, href: '/admin/eventi' })),
+    ...events.filter((x) => x.status === 'in-moderazione').map((x) => ({ kind: 'events' as const, id: x.id, title: x.title, href: x.submission ? '/admin/importa' : '/admin/eventi' })),
     ...biz.filter((x) => x.status === 'in-moderazione').map((x) => ({ kind: 'businesses' as const, id: x.id, title: x.name, href: '/admin/attivita' })),
   ];
   const decide = (id: string, approve: boolean) => {

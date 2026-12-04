@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
 const PORT = 4179;
 const BASE = `http://localhost:${PORT}`;
 const ROUTES = [
-  '/', '/notizie', '/eventi', '/eventi?vista=calendario', '/agenda', '/turismo', '/attivita', '/attivita/registra',
+  '/', '/notizie', '/eventi', '/eventi?vista=calendario', '/eventi/proponi', '/agenda', '/turismo', '/attivita', '/attivita/registra',
   '/mappa', '/meteo', '/segnalazioni', '/segnalazioni/nuova', '/assistente', '/comuni', '/comuni/viterbo',
   '/comuni/civita-castellana', '/esplora', '/cerca?q=lago', '/avvisi', '/accedi', '/registrati', '/profilo',
   '/privacy', '/accessibilita', '/fonti', '/integrazioni', '/pagina-inesistente',
@@ -76,11 +76,29 @@ for (const [label, viewport] of [['mobile', { width: 390, height: 844 }], ['desk
 // Flussi
 const page = await newPage({ width: 1366, height: 900 });
 try {
+  // Proposta pubblica di un evento (anonima)
+  await page.goto(BASE + '/eventi/proponi', { waitUntil: 'networkidle' });
+  const d = new Date(Date.now() + 10 * 86400000);
+  const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  await page.fill('#ep-title', 'Concerto di prova smoke test');
+  await page.selectOption('#ep-cat', 'concerti');
+  await page.fill('#ep-start', `${ymd}T21:00`);
+  await page.fill('#ep-venue', 'Piazza di prova');
+  await page.fill('#ep-org', 'Associazione di prova');
+  await page.fill('#ep-desc', 'Descrizione di prova abbastanza lunga per la validazione.');
+  await page.fill('#ep-cn', 'Mario Prova');
+  await page.fill('#ep-ce', 'proponente@example.org');
+  for (const cb of await page.locator('form input[type=checkbox][required]').all()) await cb.check();
+  await page.getByRole('button', { name: 'Invia la proposta' }).click();
+  await page.getByText('Proposta inviata').waitFor({ timeout: 5000 });
+  await page.goto(BASE + '/eventi', { waitUntil: 'networkidle' });
+  if (await page.getByText('Concerto di prova smoke test').count()) fail('proposta evento', 'visibile in pubblico prima della moderazione');
+
   // Login demo superadmin → admin
   await page.goto(BASE + '/accedi', { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: /Super amministratore/ }).click();
   await page.waitForURL((u) => !u.pathname.startsWith('/accedi'), { timeout: 5000 });
-  for (const r of ['', '/notizie', '/eventi', '/luoghi', '/attivita', '/avvisi', '/moderazione', '/segnalazioni', '/notifiche', '/utenti', '/registro', '/integrazioni']) {
+  for (const r of ['', '/notizie', '/eventi', '/luoghi', '/attivita', '/avvisi', '/importa', '/moderazione', '/segnalazioni', '/notifiche', '/utenti', '/registro', '/integrazioni']) {
     page.errors = [];
     await page.goto(`${BASE}/admin${r}`, { waitUntil: 'networkidle' });
     if (!(await page.locator('h1').count())) fail(`admin${r}`, 'nessun H1');
@@ -97,6 +115,38 @@ try {
   await page.selectOption('#rs-next', 'inoltrata');
   await page.getByRole('button', { name: 'Aggiorna stato' }).click();
   if (!(await page.getByText(/indica il canale ufficiale/).count())) fail('admin segnalazioni', '"Inoltrata" accettato senza conferma');
+  // Moderazione della proposta: contatti visibili allo staff, mai in pubblico
+  await page.goto(`${BASE}/admin/importa`, { waitUntil: 'networkidle' });
+  if (!(await page.getByText('proponente@example.org').count())) fail('admin importa', 'contatto del proponente non visibile allo staff');
+  await page.locator('article', { hasText: 'Concerto di prova smoke test' }).getByRole('button', { name: 'Pubblica' }).click();
+  await page.goto(BASE + '/eventi', { waitUntil: 'networkidle' });
+  await page.getByText('Concerto di prova smoke test').first().click();
+  await page.waitForLoadState('networkidle');
+  if (await page.getByText(/proponente@example\.org|Mario Prova/).count()) fail('evento pubblicato', 'contatti del proponente esposti in pubblico');
+
+  // Calendario ICS incollato → bozze
+  await page.goto(`${BASE}/admin/importa`, { waitUntil: 'networkidle' });
+  await page.getByRole('tab', { name: /Calendari ICS/ }).click();
+  const y = new Date().getFullYear() + 1;
+  const ics = ['BEGIN:VCALENDAR', 'X-WR-CALNAME:Pro Loco di prova', 'BEGIN:VEVENT', 'UID:smoke-1@test', `DTSTART;TZID=Europe/Rome:${y}0712T210000`, 'SUMMARY:Sagra di prova', 'LOCATION:Piazza Grande\\, Tarquinia', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  await page.getByText('Oppure incolla il contenuto del calendario').click();
+  await page.fill('textarea[aria-label="Contenuto ICS"]', ics);
+  await page.getByRole('button', { name: 'Analizza' }).click();
+  await page.selectOption('#imp-kind', 'associazione');
+  await page.getByRole('button', { name: /Crea 1 bozze/ }).click();
+  await page.getByText('1 bozza creata').waitFor({ timeout: 5000 });
+
+  // Feed RSS (risposta simulata) → bozze
+  await page.route('https://feed.example.org/rss', (r) => r.fulfill({ status: 200, contentType: 'application/rss+xml', headers: { 'Access-Control-Allow-Origin': '*' }, body: '<?xml version="1.0"?><rss version="2.0"><channel><title>Comune di prova</title><item><title>Comunicato di prova</title><link>https://feed.example.org/1</link><guid>g1</guid><pubDate>Mon, 02 Nov 2026 10:00:00 +0100</pubDate><description>&lt;p&gt;Testo del comunicato.&lt;/p&gt;</description></item></channel></rss>' }));
+  await page.getByRole('tab', { name: /Feed RSS/ }).click();
+  await page.fill('input[aria-label="Indirizzo del feed"]', 'https://feed.example.org/rss');
+  await page.getByRole('button', { name: 'Leggi feed' }).click();
+  await page.getByText('Comunicato di prova').waitFor({ timeout: 5000 });
+  await page.selectOption('#imp-kind', 'istituzionale');
+  await page.getByRole('button', { name: /Crea 1 bozze/ }).click();
+  await page.getByText('1 bozza creata').waitFor({ timeout: 5000 });
+  await page.getByRole('tab', { name: /Da pagina web/ }).click();
+  if (!(await page.getByText('Servizio non configurato').count())) fail('admin importa AI', 'manca l\'avviso di servizio non configurato');
 } catch (e) {
   fail('flussi', e.message);
 }

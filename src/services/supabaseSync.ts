@@ -49,6 +49,13 @@ export async function initSupabaseSync() {
         payload = rest;
         await sb.from('report_private').upsert({ report_id: item.id, reporter });
       }
+      // Contatti di chi propone un evento: tabella riservata allo staff, mai nel payload pubblico.
+      const sub = payload.submission as { contactName?: string; contactEmail?: string } | undefined;
+      if (sub && (sub.contactName || sub.contactEmail)) {
+        const { contactName, contactEmail, ...publicSub } = sub;
+        payload = { ...payload, submission: publicSub };
+        await sb.from('submission_private').upsert({ entity: name, item_id: item.id, contact: { contactName, contactEmail } });
+      }
       const row: Row = {
         id: item.id,
         comune_istat: (anyItem.comuneIstat as string | null) ?? null,
@@ -80,5 +87,9 @@ export async function initSupabaseSync() {
       }
     }),
   );
+  // Per lo staff: riaggancia i contatti dei proponenti (la RLS li nega a tutti gli altri).
+  const { data: contacts } = await sb.from('submission_private').select('entity, item_id, contact');
+  const byId = new Map(((contacts ?? []) as { entity: string; item_id: string; contact: Record<string, string> }[]).filter((c) => c.entity === 'events').map((c) => [c.item_id, c.contact]));
+  if (byId.size) db.events.replaceAll(db.events.all().map((x) => (x.submission && byId.has(x.id) ? { ...x, submission: { ...x.submission, ...byId.get(x.id) } } : x)));
   return { active: true as const, loaded };
 }

@@ -12,7 +12,8 @@ export type Permission =
   | 'users'
   | 'stats'
   | 'audit'
-  | 'integrations';
+  | 'integrations'
+  | 'import';
 
 export const ROLE_LABELS: Record<Role, string> = {
   cittadino: 'Cittadino',
@@ -25,9 +26,9 @@ export const ROLE_LABELS: Record<Role, string> = {
 
 const MATRIX: Record<Role, Permission[]> = {
   cittadino: [],
-  superadmin: ['news', 'events', 'places', 'businesses', 'moderation', 'reports', 'notices', 'notifications', 'users', 'stats', 'audit', 'integrations'],
-  redazione: ['news', 'places', 'notices', 'moderation', 'notifications', 'stats'],
-  eventi: ['events', 'stats'],
+  superadmin: ['news', 'events', 'places', 'businesses', 'moderation', 'reports', 'notices', 'notifications', 'users', 'stats', 'audit', 'integrations', 'import'],
+  redazione: ['news', 'places', 'notices', 'moderation', 'notifications', 'stats', 'import'],
+  eventi: ['events', 'stats', 'import'],
   attivita: ['businesses', 'moderation', 'stats'],
   segnalazioni: ['reports', 'stats'],
 };

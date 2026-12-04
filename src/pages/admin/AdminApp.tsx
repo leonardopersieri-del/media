@@ -1,10 +1,11 @@
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router-dom';
-import { ArrowLeft, BarChart3, Bell, CalendarDays, ClipboardList, Landmark, LogOut, Megaphone, Newspaper, PlugZap, ShieldCheck, Store, Users, ScrollText } from 'lucide-react';
+import { ArrowLeft, BarChart3, Bell, CalendarDays, ClipboardList, Landmark, LogOut, Megaphone, Newspaper, PlugZap, ShieldCheck, Store, Users, ScrollText, DownloadCloud } from 'lucide-react';
 import { useApp } from '@/state/AppContext';
 import { can, isStaff, ROLE_LABELS, type Permission } from '@/services/permissions';
 import { Logo } from '@/components/layout/Header';
 import { cx } from '@/lib/util';
 import { CrudPage, type FieldDef } from './CrudPage';
+import { ImportContent } from './ImportContent';
 import { Dashboard, ReportsAdmin, Moderation, NotificationsAdmin, UsersAdmin, AuditLog, IntegrationsAdmin } from './Panels';
 import { BUSINESS_CATEGORIES, EVENT_CATEGORIES, NEWS_CATEGORIES, PLACE_CATEGORIES, SOURCE_KIND } from '@/config/categories';
 
@@ -16,6 +17,7 @@ const NAV: { to: string; label: string; icon: typeof BarChart3; perm: Permission
   { to: 'eventi', label: 'Eventi', icon: CalendarDays, perm: 'events' },
   { to: 'luoghi', label: 'Schede turistiche', icon: Landmark, perm: 'places' },
   { to: 'attivita', label: 'Attività commerciali', icon: Store, perm: 'businesses' },
+  { to: 'importa', label: 'Importa contenuti', icon: DownloadCloud, perm: 'import' },
   { to: 'moderazione', label: 'Moderazione e richieste', icon: ShieldCheck, perm: 'moderation' },
   { to: 'segnalazioni', label: 'Segnalazioni', icon: Megaphone, perm: 'reports' },
   { to: 'avvisi', label: 'Avvisi', icon: ClipboardList, perm: 'notices' },
@@ -206,6 +208,7 @@ export default function AdminApp() {
               </Guard>
             }
           />
+          <Route path="importa" element={<Guard perm="import"><ImportContent /></Guard>} />
           <Route path="moderazione" element={<Guard perm="moderation"><Moderation /></Guard>} />
           <Route path="segnalazioni" element={<Guard perm="reports"><ReportsAdmin /></Guard>} />
           <Route path="notifiche" element={<Guard perm="notifications"><NotificationsAdmin /></Guard>} />

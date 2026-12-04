@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, Clock, Euro, ExternalLink, Heart, LayoutList, MapPin, Navigation, Search, Ticket, User, Download } from 'lucide-react';
+import { ArrowLeft, CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, Clock, Euro, ExternalLink, Heart, LayoutList, MapPin, Navigation, Search, Ticket, User, Download, Plus } from 'lucide-react';
 import { EVENT_CATEGORIES } from '@/config/categories';
 import { Artwork, Badge, Callout, ChipGroup, ComuneTag, DemoBadge, EmptyState, PageHeader, SourceBadge } from '@/components/ui';
 import { EventCard } from '@/components/cards';
@@ -156,6 +156,9 @@ export function EventsPage() {
         <div className="flex flex-wrap gap-2">
           <Link to="/agenda" className="btn bg-white text-notte-900">
             <Heart className="h-4 w-4" /> La mia agenda
+          </Link>
+          <Link to="/eventi/proponi" className="btn bg-white/10 text-white hover:bg-white/20">
+            <Plus className="h-4 w-4" /> Proponi un evento
           </Link>
           <div className="inline-flex rounded-xl bg-white/10 p-1" role="tablist" aria-label="Vista">
             {(['lista', 'calendario'] as const).map((v) => (

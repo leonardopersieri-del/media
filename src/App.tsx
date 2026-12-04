@@ -6,6 +6,7 @@ import Home from './pages/Home';
 const NewsList = lazy(() => import('./pages/News').then((m) => ({ default: m.NewsList })));
 const NewsDetail = lazy(() => import('./pages/News').then((m) => ({ default: m.NewsDetail })));
 const EventsPage = lazy(() => import('./pages/Events').then((m) => ({ default: m.EventsPage })));
+const EventPropose = lazy(() => import('./pages/EventPropose').then((m) => ({ default: m.EventPropose })));
 const EventDetail = lazy(() => import('./pages/Events').then((m) => ({ default: m.EventDetail })));
 const Agenda = lazy(() => import('./pages/Agenda'));
 const Tourism = lazy(() => import('./pages/Tourism').then((m) => ({ default: m.Tourism })));
@@ -51,6 +52,7 @@ export default function App() {
         <Route path="notizie" element={<NewsList />} />
         <Route path="notizie/:id" element={<NewsDetail />} />
         <Route path="eventi" element={<EventsPage />} />
+        <Route path="eventi/proponi" element={<EventPropose />} />
         <Route path="eventi/:id" element={<EventDetail />} />
         <Route path="agenda" element={<Agenda />} />
         <Route path="turismo" element={<Tourism />} />

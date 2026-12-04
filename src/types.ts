@@ -71,6 +71,7 @@ export interface NewsArticle extends BaseContent {
   source: Source;
   imageUrl?: string;
   imageCredit?: string;
+  submission?: Submission;
 }
 
 export type EventCategory =
@@ -98,6 +99,19 @@ export interface EventItem extends BaseContent {
   source: Source;
   recurring?: string; // descrizione ricorrenza per tradizioni annuali
   imageUrl?: string;
+  allDay?: boolean;
+  /** Come è arrivato l'evento (proposta pubblica, calendario ICS, estrazione AI). I contatti sono visibili solo allo staff. */
+  submission?: Submission;
+}
+
+export interface Submission {
+  channel: 'modulo' | 'ics' | 'ai' | 'rss';
+  at: string;
+  contactName?: string;
+  contactEmail?: string;
+  sourceUrl?: string;
+  /** Per l'estrazione AI: avvertenze del modello da controllare prima della pubblicazione. */
+  warnings?: string[];
 }
 
 export type PlaceCategory =

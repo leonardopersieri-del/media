@@ -9,10 +9,12 @@ export const env = {
   supabaseAnonKey: v('VITE_SUPABASE_ANON_KEY'),
   assistantEndpoint: v('VITE_ASSISTANT_ENDPOINT'),
   alertsEndpoint: v('VITE_ALERTS_ENDPOINT'),
+  importEndpoint: v('VITE_IMPORT_ENDPOINT'),
 };
 
 export const features = {
   supabase: Boolean(env.supabaseUrl && env.supabaseAnonKey),
   remoteAssistant: Boolean(env.assistantEndpoint),
   officialAlerts: Boolean(env.alertsEndpoint),
+  importHelper: Boolean(env.importEndpoint),
 };
